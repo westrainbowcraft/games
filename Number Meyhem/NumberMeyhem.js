@@ -47,13 +47,6 @@ const MergeClickersrect = {
   height: 160,
 };
 
-const MissionTaskRect = {
-  x: 300,
-  y: 430,
-  width: 400,
-  height: 190,
-};
-
 const ShopToggleRect = {
   x: 900,
   y: 20,
@@ -68,13 +61,30 @@ const MissionsToggleRect = {
   height: 80,
 };
 
+const missions = [
+  { target: 100, clickValueReward: 500, clickerReward: 1 },
+  { target: 1000, clickValueReward: 500, clickerReward: 1 },
+  { target: 5000, clickValueReward: 2500, clickerReward: 5 },
+  { target: 10000, clickValueReward: 4000, clickerReward: 10 },
+  { target: 100000, clickValueReward: 20000, clickerReward: 20 },
+];
+
+function missionRect(index) {
+  return {
+    x: 100,
+    y: 285 + index * 94,
+    width: 800,
+    height: 82,
+  };
+}
+
 const defaultData = {
   Money: 100,
   clickmoney: 1,
   UpgradeMoney: 5,
   DoubleMoney: 1000,
   MissionsPurchased: false,
-  FirstMissionClaimed: false,
+  MissionsClaimed: [false, false, false, false, false],
   Clickers: 0,
   BronzeClickers: 0,
   MoreClickersCost: 30000,
@@ -94,7 +104,7 @@ function loadSave() {
   try {
     const raw = window.localStorage.getItem(SAVE_KEY);
     if (!raw) {
-      return { ...defaultData };
+      return { ...defaultData, MissionsClaimed: [...defaultData.MissionsClaimed] };
     }
     const saved = JSON.parse(raw);
     return {
@@ -103,15 +113,24 @@ function loadSave() {
       UpgradeMoney: Number(saved.UpgradeMoney) || defaultData.UpgradeMoney,
       DoubleMoney: Number(saved.DoubleMoney) || defaultData.DoubleMoney,
       MissionsPurchased: saved.MissionsPurchased === true,
-      FirstMissionClaimed: saved.FirstMissionClaimed === true,
+      MissionsClaimed: missions.map((_, index) =>
+        Array.isArray(saved.MissionsClaimed)
+          ? saved.MissionsClaimed[index] === true
+          : index === 0 && saved.FirstMissionClaimed === true
+      ),
       Clickers: Number(saved.Clickers) || defaultData.Clickers,
       BronzeClickers: Number(saved.BronzeClickers) || defaultData.BronzeClickers,
       MoreClickersCost: Number(saved.MoreClickersCost) || defaultData.MoreClickersCost,
       MergeCost: Number(saved.MergeCost) || defaultData.MergeCost,
     };
   } catch (error) {
-    return { ...defaultData };
+    return { ...defaultData, MissionsClaimed: [...defaultData.MissionsClaimed] };
   }
+}
+
+function getAvailableMissionIndex() {
+  const index = data.MissionsClaimed.findIndex((claimed) => !claimed);
+  return index === -1 ? null : index;
 }
 
 function saveGame() {
@@ -473,8 +492,304 @@ function drawIslandBackground() {
   });
 }
 
+function drawHawaiiBackground() {
+  const sky = screen.createLinearGradient(0, 0, 0, HEIGHT);
+  sky.addColorStop(0, "#42bce3");
+  sky.addColorStop(0.52, "#ffd18a");
+  sky.addColorStop(1, "#fa8e68");
+  screen.fillStyle = sky;
+  screen.fillRect(0, 0, WIDTH, HEIGHT);
+
+  screen.fillStyle = "#fff0aa";
+  screen.beginPath();
+  screen.arc(230, 270, 95, 0, Math.PI * 2);
+  screen.fill();
+
+  screen.fillStyle = "#1c9ebc";
+  screen.fillRect(0, 565, WIDTH, 435);
+  screen.fillStyle = "#176c7c";
+  screen.beginPath();
+  screen.moveTo(0, 665);
+  screen.lineTo(170, 455);
+  screen.lineTo(315, 610);
+  screen.lineTo(510, 420);
+  screen.lineTo(740, 645);
+  screen.lineTo(900, 500);
+  screen.lineTo(1000, 570);
+  screen.lineTo(1000, 750);
+  screen.lineTo(0, 750);
+  screen.closePath();
+  screen.fill();
+
+  screen.fillStyle = "#e8c486";
+  screen.beginPath();
+  screen.moveTo(0, 810);
+  screen.quadraticCurveTo(240, 745, 460, 815);
+  screen.quadraticCurveTo(700, 875, 1000, 785);
+  screen.lineTo(1000, 1000);
+  screen.lineTo(0, 1000);
+  screen.closePath();
+  screen.fill();
+
+  screen.strokeStyle = "#68462f";
+  screen.lineWidth = 22;
+  screen.beginPath();
+  screen.moveTo(825, 830);
+  screen.quadraticCurveTo(790, 650, 845, 465);
+  screen.stroke();
+  screen.strokeStyle = "#247448";
+  screen.lineWidth = 17;
+  [[845, 465, 690, 420], [845, 465, 705, 500], [845, 465, 965, 390], [845, 465, 990, 480], [845, 465, 870, 350]].forEach(([x1, y1, x2, y2]) => {
+    screen.beginPath();
+    screen.moveTo(x1, y1);
+    screen.quadraticCurveTo((x1 + x2) / 2, y2 - 25, x2, y2);
+    screen.stroke();
+  });
+}
+
+function drawMilitaryBaseBackground() {
+  const sky = screen.createLinearGradient(0, 0, 0, HEIGHT);
+  sky.addColorStop(0, "#72877c");
+  sky.addColorStop(0.65, "#b2b29a");
+  sky.addColorStop(1, "#4e5947");
+  screen.fillStyle = sky;
+  screen.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // Low hills and a subdued camouflage ground.
+  screen.fillStyle = "#4d6549";
+  screen.beginPath();
+  screen.moveTo(0, 650);
+  screen.quadraticCurveTo(230, 560, 420, 655);
+  screen.quadraticCurveTo(720, 535, 1000, 640);
+  screen.lineTo(1000, 1000);
+  screen.lineTo(0, 1000);
+  screen.closePath();
+  screen.fill();
+  screen.fillStyle = "#66724d";
+  [[90, 760, 200, 80], [430, 880, 260, 100], [820, 740, 240, 95]].forEach(([x, y, rx, ry]) => {
+    screen.beginPath();
+    screen.ellipse(x, y, rx, ry, -0.15, 0, Math.PI * 2);
+    screen.fill();
+  });
+
+  // Barracks building.
+  screen.fillStyle = "#b0aa83";
+  screen.fillRect(260, 440, 380, 250);
+  screen.fillStyle = "#525c4d";
+  screen.beginPath();
+  screen.moveTo(230, 445);
+  screen.lineTo(450, 335);
+  screen.lineTo(670, 445);
+  screen.closePath();
+  screen.fill();
+  screen.fillStyle = "#526454";
+  [300, 390, 480, 570].forEach((x) => screen.fillRect(x, 500, 48, 65));
+  screen.fillStyle = "#554a37";
+  screen.fillRect(420, 590, 65, 100);
+
+  // Simple watchtower and perimeter fence.
+  screen.fillStyle = "#77765e";
+  screen.fillRect(760, 390, 36, 300);
+  screen.fillRect(720, 355, 116, 68);
+  screen.fillStyle = "#38463e";
+  screen.fillRect(738, 370, 80, 35);
+  screen.strokeStyle = "#d1c9a7";
+  screen.lineWidth = 8;
+  screen.beginPath();
+  screen.moveTo(0, 745);
+  screen.lineTo(WIDTH, 745);
+  screen.moveTo(0, 830);
+  screen.lineTo(WIDTH, 830);
+  screen.stroke();
+  for (let x = 25; x < WIDTH; x += 75) {
+    screen.beginPath();
+    screen.moveTo(x, 720);
+    screen.lineTo(x, 855);
+    screen.stroke();
+  }
+}
+
+function drawChinaBackground() {
+  const sky = screen.createLinearGradient(0, 0, 0, HEIGHT);
+  sky.addColorStop(0, "#f5b77e");
+  sky.addColorStop(0.55, "#e98268");
+  sky.addColorStop(1, "#a94e50");
+  screen.fillStyle = sky;
+  screen.fillRect(0, 0, WIDTH, HEIGHT);
+
+  screen.fillStyle = "#bd7568";
+  screen.beginPath();
+  screen.moveTo(0, 650);
+  screen.lineTo(160, 370);
+  screen.lineTo(310, 635);
+  screen.lineTo(480, 320);
+  screen.lineTo(700, 650);
+  screen.lineTo(865, 400);
+  screen.lineTo(1000, 620);
+  screen.lineTo(1000, 900);
+  screen.lineTo(0, 900);
+  screen.closePath();
+  screen.fill();
+  screen.fillStyle = "#87585a";
+  screen.beginPath();
+  screen.moveTo(0, 725);
+  screen.lineTo(180, 555);
+  screen.lineTo(390, 710);
+  screen.lineTo(630, 500);
+  screen.lineTo(820, 720);
+  screen.lineTo(1000, 560);
+  screen.lineTo(1000, 1000);
+  screen.lineTo(0, 1000);
+  screen.closePath();
+  screen.fill();
+
+  // Great Wall winding across the mountain ridges.
+  screen.strokeStyle = "#e2bd83";
+  screen.lineWidth = 42;
+  screen.beginPath();
+  screen.moveTo(-20, 660);
+  screen.quadraticCurveTo(145, 570, 275, 640);
+  screen.quadraticCurveTo(405, 705, 540, 595);
+  screen.quadraticCurveTo(690, 485, 825, 595);
+  screen.quadraticCurveTo(925, 665, 1020, 560);
+  screen.stroke();
+  screen.strokeStyle = "#a76e5a";
+  screen.lineWidth = 6;
+  for (let x = 15; x < 1000; x += 95) {
+    screen.beginPath();
+    screen.moveTo(x, 605);
+    screen.lineTo(x, 660);
+    screen.stroke();
+  }
+
+  // A traditional tiered pavilion in the foreground.
+  screen.fillStyle = "#f1d29a";
+  screen.fillRect(690, 585, 180, 145);
+  screen.fillStyle = "#9e3b38";
+  screen.beginPath();
+  screen.moveTo(660, 595);
+  screen.lineTo(780, 520);
+  screen.lineTo(900, 595);
+  screen.lineTo(875, 595);
+  screen.lineTo(780, 555);
+  screen.lineTo(685, 595);
+  screen.closePath();
+  screen.fill();
+  screen.fillRect(710, 535, 140, 20);
+  screen.fillStyle = "#704535";
+  screen.fillRect(765, 635, 42, 95);
+}
+
+function drawYouTubeBackground() {
+  const wall = screen.createLinearGradient(0, 0, 0, HEIGHT);
+  wall.addColorStop(0, "#e7e8eb");
+  wall.addColorStop(1, "#9fa8b4");
+  screen.fillStyle = wall;
+  screen.fillRect(0, 0, WIDTH, HEIGHT);
+
+  screen.fillStyle = "#263444";
+  screen.fillRect(65, 145, 870, 610);
+  screen.fillStyle = "#f6f7f8";
+  screen.fillRect(85, 165, 830, 570);
+  screen.fillStyle = "#e5e8ec";
+  screen.fillRect(105, 185, 210, 530);
+
+  // Video thumbnail panels around a large play screen.
+  [[340, 190, 245, 145], [605, 190, 285, 145], [340, 355, 245, 145], [605, 355, 285, 145], [340, 520, 245, 185], [605, 520, 285, 185]].forEach(([x, y, w, h], index) => {
+    screen.fillStyle = ["#d7a07b", "#7d9baa", "#b47777", "#8ca37b", "#d0b26c", "#747c9d"][index];
+    screen.fillRect(x, y, w, h);
+    screen.fillStyle = "rgba(35, 45, 55, 0.62)";
+    screen.fillRect(x, y + h - 34, w, 34);
+  });
+  screen.fillStyle = "#e62117";
+  screen.fillRect(120, 245, 180, 120);
+  screen.fillStyle = "white";
+  screen.beginPath();
+  screen.moveTo(188, 270);
+  screen.lineTo(188, 340);
+  screen.lineTo(245, 305);
+  screen.closePath();
+  screen.fill();
+  screen.fillStyle = "#202124";
+  screen.font = "bold 34px Helvetica, Arial, sans-serif";
+  screen.textAlign = "center";
+  screen.textBaseline = "middle";
+  screen.fillText("YouTube", 210, 420);
+}
+
+function drawTikTokBackground() {
+  const night = screen.createLinearGradient(0, 0, WIDTH, HEIGHT);
+  night.addColorStop(0, "#090d18");
+  night.addColorStop(0.5, "#20243c");
+  night.addColorStop(1, "#090d18");
+  screen.fillStyle = night;
+  screen.fillRect(0, 0, WIDTH, HEIGHT);
+
+  screen.fillStyle = "rgba(14, 215, 217, 0.22)";
+  screen.beginPath();
+  screen.ellipse(175, 570, 210, 430, -0.35, 0, Math.PI * 2);
+  screen.fill();
+  screen.fillStyle = "rgba(254, 44, 85, 0.22)";
+  screen.beginPath();
+  screen.ellipse(850, 420, 210, 430, 0.35, 0, Math.PI * 2);
+  screen.fill();
+
+  screen.strokeStyle = "rgba(255, 255, 255, 0.14)";
+  screen.lineWidth = 4;
+  for (let y = 145; y < HEIGHT; y += 130) {
+    screen.beginPath();
+    screen.moveTo(0, y);
+    screen.lineTo(WIDTH, y - 100);
+    screen.stroke();
+  }
+
+  // Neon music-note shapes and the platform name.
+  screen.lineWidth = 24;
+  screen.lineCap = "round";
+  screen.strokeStyle = "#12d8da";
+  screen.beginPath();
+  screen.moveTo(765, 310);
+  screen.lineTo(765, 540);
+  screen.quadraticCurveTo(755, 605, 690, 600);
+  screen.stroke();
+  screen.strokeStyle = "#fe2c55";
+  screen.beginPath();
+  screen.moveTo(790, 285);
+  screen.lineTo(790, 515);
+  screen.quadraticCurveTo(780, 580, 715, 575);
+  screen.stroke();
+  screen.fillStyle = "#12d8da";
+  screen.beginPath();
+  screen.arc(690, 605, 42, 0, Math.PI * 2);
+  screen.fill();
+  screen.fillStyle = "#fe2c55";
+  screen.beginPath();
+  screen.arc(715, 580, 42, 0, Math.PI * 2);
+  screen.fill();
+
+  screen.font = "bold 60px Helvetica, Arial, sans-serif";
+  screen.textAlign = "center";
+  screen.textBaseline = "middle";
+  screen.fillStyle = "#12d8da";
+  screen.fillText("TikTok", 510, 180);
+  screen.fillStyle = "#fe2c55";
+  screen.fillText("TikTok", 522, 180);
+  screen.fillStyle = "white";
+  screen.fillText("TikTok", 516, 180);
+}
+
 function drawBackground() {
-  if (data.clickmoney >= 1000) {
+  if (data.clickmoney >= 100000) {
+    drawTikTokBackground();
+  } else if (data.clickmoney >= 50000) {
+    drawYouTubeBackground();
+  } else if (data.clickmoney >= 20000) {
+    drawChinaBackground();
+  } else if (data.clickmoney >= 10000) {
+    drawMilitaryBaseBackground();
+  } else if (data.clickmoney >= 5000) {
+    drawHawaiiBackground();
+  } else if (data.clickmoney >= 1000) {
     drawIslandBackground();
   } else if (data.clickmoney >= 500) {
     drawRainstormBackground();
@@ -495,34 +810,47 @@ function draw() {
     screen.font = "bold 76px Helvetica, Arial, sans-serif";
     screen.textAlign = "center";
     screen.textBaseline = "middle";
-    screen.fillText("MISSIONS", WIDTH / 2, 280);
+    screen.fillText("MISSIONS", WIDTH / 2, 190);
 
-    screen.fillStyle = "#fff8dc";
-    screen.fillRect(MissionTaskRect.x, MissionTaskRect.y, MissionTaskRect.width, MissionTaskRect.height);
-    screen.strokeStyle = "#b58b42";
-    screen.lineWidth = 5;
-    screen.strokeRect(MissionTaskRect.x, MissionTaskRect.y, MissionTaskRect.width, MissionTaskRect.height);
-    screen.fillStyle = "#183c49";
-    screen.font = "bold 32px Helvetica, Arial, sans-serif";
-    screen.fillText("First Mission", WIDTH / 2, 470);
-    screen.font = "28px Helvetica, Arial, sans-serif";
-    screen.fillText("Reach a click value of 100", WIDTH / 2, 520);
-    if (data.FirstMissionClaimed) {
-      screen.fillStyle = "#267e45";
-      screen.font = "bold 27px Helvetica, Arial, sans-serif";
-      screen.fillText("Completed! Clicker reward earned", WIDTH / 2, 570);
-    } else if (data.clickmoney >= 100) {
-      screen.fillStyle = "#b51625";
-      screen.font = "bold 27px Helvetica, Arial, sans-serif";
-      screen.fillText("Click here to claim your prize!", WIDTH / 2, 570);
-    } else {
+    const activeMissionIndex = getAvailableMissionIndex();
+    missions.forEach((mission, index) => {
+      const rect = missionRect(index);
+      const claimed = data.MissionsClaimed[index];
+      const unlocked = index === activeMissionIndex;
+      const ready = unlocked && data.clickmoney >= mission.target;
+
+      screen.fillStyle = claimed ? "#d8f0d7" : unlocked ? "#fff8dc" : "#d5dde0";
+      screen.fillRect(rect.x, rect.y, rect.width, rect.height);
+      screen.strokeStyle = ready ? "#e1a92b" : "#54717a";
+      screen.lineWidth = ready ? 5 : 3;
+      screen.strokeRect(rect.x, rect.y, rect.width, rect.height);
+
       screen.fillStyle = "#183c49";
-      screen.font = "26px Helvetica, Arial, sans-serif";
-      screen.fillText("Progress: " + data.clickmoney + " / 100", WIDTH / 2, 570);
-    }
+      screen.font = "bold 25px Helvetica, Arial, sans-serif";
+      screen.fillText("Reach click value " + mission.target, WIDTH / 2, rect.y + 25);
+      screen.font = "21px Helvetica, Arial, sans-serif";
+      if (claimed) {
+        screen.fillStyle = "#267e45";
+        screen.fillText("Claimed", WIDTH / 2, rect.y + 57);
+      } else if (!unlocked) {
+        screen.fillStyle = "#5b6b70";
+        screen.fillText("Locked — complete the mission above first", WIDTH / 2, rect.y + 57);
+      } else if (ready) {
+        screen.fillStyle = "#b51625";
+        screen.fillText("Ready! Click to claim • Prize: +" + mission.clickValueReward + " and " + mission.clickerReward + " clicker(s)", WIDTH / 2, rect.y + 57);
+      } else {
+        screen.fillStyle = "#183c49";
+        screen.fillText(
+          "Progress: " + data.clickmoney + " / " + mission.target +
+          " • Prize: +" + mission.clickValueReward + " and " + mission.clickerReward + " clicker(s)",
+          WIDTH / 2,
+          rect.y + 57
+        );
+      }
+    });
+    screen.fillStyle = "white";
     screen.font = "26px Helvetica, Arial, sans-serif";
-    screen.fillText("Prize: +500 click value and 1 clicker", WIDTH / 2, 690);
-    screen.fillText("Click the book button to return", WIDTH / 2, 745);
+    screen.fillText("Click the book button to return", WIDTH / 2, 790);
   } else if (shopOpen) {
     screen.fillStyle = "rgba(9, 36, 48, 0.72)";
     screen.fillRect(0, 0, WIDTH, HEIGHT);
@@ -733,13 +1061,21 @@ function onMouseDown(event) {
     return;
   }
 
-  if (missionsOpen && !data.FirstMissionClaimed && data.clickmoney >= 100 && pointInRect(pos, MissionTaskRect)) {
-    data.FirstMissionClaimed = true;
-    data.Clickers += 1;
-    data.clickmoney += 500;
-    saveGame();
-    draw();
-    return;
+  if (missionsOpen) {
+    const missionIndex = getAvailableMissionIndex();
+    if (
+      missionIndex !== null &&
+      data.clickmoney >= missions[missionIndex].target &&
+      pointInRect(pos, missionRect(missionIndex))
+    ) {
+      const mission = missions[missionIndex];
+      data.MissionsClaimed[missionIndex] = true;
+      data.Clickers += mission.clickerReward;
+      data.clickmoney += mission.clickValueReward;
+      saveGame();
+      draw();
+      return;
+    }
   }
 
   if (!shopOpen && !missionsOpen && pointInRect(pos, Numberrect)) {
@@ -778,6 +1114,7 @@ function onMouseDown(event) {
 
 function onMouseMove(event) {
   const pos = mousePos(event);
+  const activeMissionIndex = getAvailableMissionIndex();
   if (heldUpgradeRect && !pointInRect(pos, heldUpgradeRect)) {
     stopUpgradeHold();
   }
@@ -791,7 +1128,10 @@ function onMouseMove(event) {
       pointInRect(pos, Missionsrect) ||
       (data.clickmoney >= 2000 && (pointInRect(pos, MoreClickersrect) || pointInRect(pos, MergeClickersrect)))
     )) ||
-    (missionsOpen && !data.FirstMissionClaimed && data.clickmoney >= 100 && pointInRect(pos, MissionTaskRect)) ||
+    (missionsOpen &&
+      activeMissionIndex !== null &&
+      data.clickmoney >= missions[activeMissionIndex].target &&
+      pointInRect(pos, missionRect(activeMissionIndex))) ||
     (!shopOpen && !missionsOpen && pointInRect(pos, Numberrect))
   ) {
     canvas.style.cursor = "pointer";

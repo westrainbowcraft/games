@@ -165,7 +165,7 @@ async function updateLeaderboardScore() {
       lastSeen: leaderboardFirebase.serverTimestamp(),
     });
   } catch (error) {
-    leaderboardMessage = "Leaderboard update failed. Check your Firebase rules.";
+    leaderboardMessage = "Leaderboard update failed: " + (error.code || error.message || "unknown error");
     draw();
   }
 }
@@ -219,14 +219,14 @@ async function initializeLeaderboard() {
       playerNumber = Number(transaction.snapshot.val());
     }
 
-    await databaseModule.onDisconnect(playerRef).update({
-      online: false,
-      lastSeen: databaseModule.serverTimestamp(),
-    });
     await databaseModule.update(playerRef, {
       playerNumber,
       clickValue: data.clickmoney,
       online: true,
+      lastSeen: databaseModule.serverTimestamp(),
+    });
+    await databaseModule.onDisconnect(playerRef).update({
+      online: false,
       lastSeen: databaseModule.serverTimestamp(),
     });
 
@@ -247,14 +247,14 @@ async function initializeLeaderboard() {
         leaderboardScroll = Math.min(leaderboardScroll, Math.max(0, leaderboardPlayers.length - 8));
         draw();
       },
-      () => {
-        leaderboardMessage = "Could not read the leaderboard. Check Firebase database rules.";
+      (error) => {
+        leaderboardMessage = "Leaderboard read failed: " + (error.code || error.message || "unknown error");
         draw();
       }
     );
     await updateLeaderboardScore();
   } catch (error) {
-    leaderboardMessage = "Leaderboard connection failed. Check Firebase setup and rules.";
+    leaderboardMessage = "Leaderboard connection failed: " + (error.code || error.message || "unknown error");
     draw();
   }
 }

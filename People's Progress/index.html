@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <title>People's Progress</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #263d39;
+      --muted: #647a70;
+      --paper: #f5f0dc;
+      --card: #fffdf2;
+      --green: #35775b;
+      --green-dark: #24543f;
+      --gold: #efbd54;
+      --line: #dfdfc8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: var(--paper);
+      font: 16px/1.45 "Trebuchet MS", Verdana, sans-serif;
+    }
+    button { font: inherit; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 14px max(20px, calc((100vw - 1100px) / 2));
+      color: #fff9e6;
+      background: var(--green-dark);
+      box-shadow: 0 3px 0 #183a2c;
+    }
+    .brand { font-weight: 900; letter-spacing: .05em; }
+    .topbar a { color: #fff9e6; font-weight: 700; }
+    main { width: min(1100px, calc(100% - 32px)); margin: 28px auto 50px; }
+    .masthead { display: flex; justify-content: space-between; align-items: end; gap: 18px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1.1; }
+    .tagline { color: var(--muted); margin: 7px 0 0; }
+    .wallet {
+      min-width: 190px;
+      padding: 10px 16px;
+      background: var(--gold);
+      border: 3px solid #d5a13c;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 4px 0 #bd8c32;
+    }
+    .wallet small { display: block; font-size: .72rem; text-transform: uppercase; font-weight: 900; letter-spacing: .12em; }
+    .wallet strong { font-size: 1.55rem; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(330px, .85fr); gap: 18px; }
+    .panel { background: var(--card); border: 2px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 6px 0 rgba(53, 78, 60, .12); }
+    .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 17px; background: #e7edd8; border-bottom: 2px solid var(--line); }
+    .panel-title h2 { margin: 0; font-size: 1.05rem; }
+    .panel-body { padding: 17px; }
+    .town {
+      position: relative;
+      min-height: 268px;
+      overflow: hidden;
+      border: 2px solid #aac594;
+      border-radius: 12px;
+      background: linear-gradient(#a8d7dc 0 52%, #8bb86b 52% 100%);
+    }
+    .sun { position: absolute; top: 24px; right: 42px; width: 52px; height: 52px; border-radius: 50%; background: #ffda76; box-shadow: 0 0 0 12px #ffda7633; }
+    .hill { position: absolute; bottom: 82px; width: 230px; height: 100px; border-radius: 50% 50% 0 0; background: #72a45c; }
+    .hill.one { left: -45px; }.hill.two { right: -40px; width: 280px; height: 135px; background: #639452; }
+    .road { position: absolute; bottom: -34px; left: 44%; width: 90px; height: 120px; transform: rotate(12deg); background: #d7c58c; border: 4px solid #c5b277; }
+    .building { position: absolute; bottom: 68px; display: grid; place-items: center; width: 94px; height: 95px; background: #e9c574; border: 4px solid #9a7142; box-shadow: inset 0 -12px #c79d55; font-size: 2.4rem; }
+    .building:before { content: ""; position: absolute; top: -25px; left: -8px; width: 102px; height: 27px; background: #bd644c; border: 4px solid #874937; clip-path: polygon(50% 0,100% 100%,0 100%); }
+    .building.a { left: 14%; }.building.b { left: 42%; bottom: 56px; width: 110px; height: 108px; background: #d7e0a1; }.building.c { right: 12%; bottom: 74px; width: 76px; height: 80px; background: #e8ab77; }
+    .flag { position: absolute; left: 50%; top: -34px; width: 3px; height: 43px; background: #596c48; }
+    .flag:after { content: "✦"; position: absolute; top: 0; left: 3px; width: 27px; height: 19px; display: grid; place-items: center; color: #fff0bd; background: #c94f43; font-size: 13px; }
+    .town-label { position: absolute; left: 12px; bottom: 10px; padding: 5px 9px; border-radius: 7px; color: #fff; background: #294d3bd9; font-size: .82rem; font-weight: 800; }
+    .click-row { display: flex; align-items: center; gap: 14px; margin-top: 15px; }
+    .tap-button { flex: 1; min-height: 68px; border: 0; border-radius: 12px; color: #fff9e8; background: var(--green); box-shadow: 0 5px 0 var(--green-dark); font-size: 1.1rem; font-weight: 900; cursor: pointer; transition: transform .08s, filter .08s; }
+    .tap-button:hover { filter: brightness(1.08); }.tap-button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--green-dark); }
+    .rate { min-width: 104px; color: var(--muted); text-align: right; font-size: .82rem; }.rate strong { display: block; color: var(--ink); font-size: 1rem; }
+    .tabs { display: flex; gap: 7px; padding: 12px 14px 0; border-bottom: 2px solid var(--line); }
+    .tab { padding: 8px 11px; border: 0; border-radius: 8px 8px 0 0; color: var(--muted); background: transparent; font-weight: 800; cursor: pointer; }
+    .tab.active { color: #fff; background: var(--green); }
+    .list { display: grid; gap: 10px; }
+    .item { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 11px; padding: 11px; border: 2px solid var(--line); border-radius: 11px; background: #fffef7; }
+    .item-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px; background: #edf1dc; font-size: 1.65rem; }
+    .item h3 { margin: 0; font-size: .95rem; }.item p { margin: 3px 0 0; color: var(--muted); font-size: .77rem; }
+    .buy { min-width: 94px; padding: 8px 9px; border: 2px solid #2d654a; border-radius: 9px; color: white; background: var(--green); font-size: .8rem; font-weight: 900; cursor: pointer; }
+    .buy:disabled { border-color: #b6b9a7; color: #777d6e; background: #dbddcf; cursor: not-allowed; }
+    .buy small { display: block; font-size: .68rem; font-weight: 700; }
+    .notice { min-height: 24px; margin: 12px 2px 0; color: var(--muted); font-size: .83rem; }
+    .plan { margin-top: 18px; }.plan p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .progress { height: 12px; margin-top: 10px; overflow: hidden; border-radius: 20px; background: #e6e5d2; }.progress span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--gold); transition: width .2s; }
+    .plan-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; font-size: .78rem; font-weight: 800; }
+    .rank-status { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; padding: 11px 12px; border: 2px solid #e6d39b; border-radius: 10px; background: #fff7da; }
+    .rank-copy { font-size: .8rem; }.rank-copy strong { display: block; font-size: .94rem; }.rank-copy span { color: var(--muted); }
+    .rank-up { padding: 9px 13px; border: 0; border-radius: 8px; color: #fff; background: #b94d3d; box-shadow: 0 3px 0 #85362c; font-weight: 900; cursor: pointer; }
+    .rank-up:disabled { color: #777d6e; background: #dbddcf; box-shadow: 0 3px 0 #b6b9a7; cursor: not-allowed; }
+    .save-status { color: #e8f5e9; font-size: .76rem; white-space: nowrap; }
+    .resource-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 18px; }
+    .resource-card { display: flex; align-items: center; gap: 10px; padding: 10px 13px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 4px 0 rgba(53, 78, 60, .1); }
+    .resource-icon { font-size: 1.65rem; }.resource-card small { display: block; color: var(--muted); font-size: .68rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }.resource-card strong { display: block; font-size: 1.05rem; }
+    .buy-modes { display: flex; gap: 6px; justify-content: end; padding: 10px 14px 0; }
+    .mode { min-width: 42px; padding: 5px 9px; border: 1px solid #c9d2b7; border-radius: 7px; color: var(--muted); background: #f7f7eb; font-size: .74rem; font-weight: 900; cursor: pointer; }
+    .mode.active { border-color: var(--green-dark); color: white; background: var(--green); }
+    .item { grid-template-columns: 48px minmax(0, 1fr) auto; }
+    .item p .milestone { color: #b27825; font-weight: 900; }
+    .mission-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 12px; border: 2px solid var(--line); border-radius: 11px; background: #fffef7; }
+    .mission-row h3 { margin: 0; font-size: .92rem; }.mission-row p { margin: 3px 0 0; color: var(--muted); font-size: .78rem; }
+    .mission-row button { min-width: 104px; padding: 8px; border: 2px solid #2d654a; border-radius: 9px; color: white; background: var(--green); font-size: .75rem; font-weight: 900; cursor: pointer; }
+    .mission-row button:disabled { border-color: #b6b9a7; color: #777d6e; background: #dbddcf; cursor: default; }
+    .milestone-note { margin: 0 0 10px; color: var(--muted); font-size: .78rem; }
+    .reset { margin-top: 16px; padding: 5px 0; border: 0; color: #8d5c4c; background: transparent; font-size: .78rem; text-decoration: underline; cursor: pointer; }
+    @media (max-width: 760px) { .layout { grid-template-columns: 1fr; }.masthead { align-items: start; flex-direction: column; }.wallet { width: 100%; }.town { min-height: 235px; } }
+    @media (max-width: 480px) { .resource-strip { gap: 6px; }.resource-card { gap: 6px; padding: 8px 6px; }.resource-icon { font-size: 1.25rem; }.resource-card strong { font-size: .88rem; }.resource-card small { font-size: .58rem; }.mission-row { grid-template-columns: 1fr; }.mission-row button { width: 100%; }.rank-status { align-items: stretch; flex-direction: column; }.rank-up { width: 100%; } }
+    @media (max-width: 420px) { main { width: calc(100% - 20px); margin-top: 18px; }.panel-body { padding: 12px; }.item { grid-template-columns: 42px 1fr auto; gap: 8px; padding: 8px; }.item-icon { width: 40px; height: 40px; }.buy { min-width: 78px; padding: 7px 5px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar"><span class="brand">✦ PEOPLE'S PROGRESS</span><span class="save-status" id="save-status" aria-live="polite">Progress saves automatically</span><a href="../index.html">← All games</a></header>
+  <main>
+    <div class="masthead">
+      <div><h1>A brighter tomorrow, one click at a time</h1><p class="tagline">Organize the departments. Watch the numbers go up.</p></div>
+      <div class="wallet"><small>Community credits</small><strong id="credits">0</strong></div>
+    </div>
+    <div class="resource-strip" aria-label="Town statistics">
+      <div class="resource-card"><span class="resource-icon">👥</span><div><small>Workforce</small><strong id="workforce">0</strong></div></div>
+      <div class="resource-card"><span class="resource-icon">⚙️</span><div><small>Production</small><strong id="production-stat">0 / sec</strong></div></div>
+      <div class="resource-card"><span class="resource-icon">🏅</span><div><small>Office rank</small><strong id="rank">Clerk</strong></div></div>
+    </div>
+    <div class="layout">
+      <section class="panel">
+        <div class="panel-title"><h2>Your model town</h2><span id="town-level">District 1</span></div>
+        <div class="panel-body">
+          <div class="town" aria-label="Illustration of a small town">
+            <div class="sun"></div><div class="hill one"></div><div class="hill two"></div><div class="road"></div>
+            <div class="building a">🌻<i class="flag"></i></div><div class="building b">🏭<i class="flag"></i></div><div class="building c">🏠<i class="flag"></i></div>
+            <div class="town-label">A very productive place</div>
+          </div>
+          <div class="click-row">
+            <button class="tap-button" id="tap">Stamp the paperwork <span id="tap-value">(+1)</span></button>
+            <div class="rate"><strong id="rate">0 / sec</strong>automatic progress</div>
+          </div>
+          <div class="plan">
+            <p><strong id="goal-title">The first five-year plan</strong> — <span id="plan-description">earn credits to qualify for the next rank.</span></p>
+            <div class="progress"><span id="progress"></span></div>
+            <div class="plan-foot"><span id="goal-count">0 / 500</span><span id="district-reward">Reward: +1 click power</span></div>
+            <div class="rank-status">
+              <div class="rank-copy"><strong id="rank-promotion-title">Current rank: Clerk</strong><span id="rank-promotion-hint">Earn 500 credits to qualify. Rank up whenever you choose.</span></div>
+              <button class="rank-up" id="rank-up" disabled>Rank Up</button>
+            </div>
+          </div>
+          <button class="reset" id="reset">Start over (clear saved game)</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-title"><h2 id="shop-title">Town projects</h2><span id="owned-total">0 built</span></div>
+        <div class="tabs"><button class="tab active" data-tab="projects">Projects</button><button class="tab" data-tab="research">Research</button><button class="tab" data-tab="missions">Missions</button></div>
+        <div class="buy-modes" id="buy-modes"><span style="align-self:center;margin-right:auto;color:var(--muted);font-size:.72rem;font-weight:800">BUY</span><button class="mode active" data-mode="1">x1</button><button class="mode" data-mode="10">x10</button><button class="mode" data-mode="max">MAX</button></div>
+        <div class="panel-body"><div class="list" id="shop"></div><p class="notice" id="notice" aria-live="polite">Tap the paperwork to earn your first credits.</p></div>
+      </section>
+    </div>
+  </main>
+  <script>
+    (() => {
+      const key = 'peoples-progress-save-v1';
+      const projects = [
+        { name: 'Community garden', icon: '🌱', base: 15, rate: 0.2, desc: 'Fresh produce, fresher paperwork.' },
+        { name: 'Canning cooperative', icon: '🥫', base: 75, rate: 1.2, desc: 'Preserves the harvest and your budget.' },
+        { name: 'Tractor workshop', icon: '🚜', base: 320, rate: 5, desc: 'Locally assembled, mostly on time.' },
+        { name: 'People’s radio', icon: '📻', base: 1300, rate: 20, desc: 'Broadcasts optimism at full volume.' },
+        { name: 'Rocket bureau', icon: '🚀', base: 6000, rate: 90, desc: 'A small step for the town accountant.' }
+      ];
+      const research = [
+        { name: 'Ergonomic stamp handle', icon: '🖋️', cost: 50, desc: 'Double credits from each click.' },
+        { name: 'Motivational posters', icon: '📜', cost: 250, desc: 'All projects produce 50% more.' },
+        { name: 'Tea break optimization', icon: '🫖', cost: 1200, desc: 'All projects produce twice as much.' },
+        { name: 'Very efficient clipboards', icon: '📋', cost: 5000, desc: 'Double credits from each click.' }
+      ];
+      const missions = [
+        { title: 'Get the paperwork moving', desc: 'Stamp 20 forms.', goal: 20, metric: 'clicks', reward: 40 },
+        { title: 'Plant the first fields', desc: 'Build 5 community gardens.', goal: 5, metric: 'gardens', reward: 100 },
+        { title: 'A growing economy', desc: 'Earn 500 credits in total.', goal: 500, metric: 'earned', reward: 180 },
+        { title: 'Invest in expertise', desc: 'Complete any research project.', goal: 1, metric: 'research', reward: 300 }
+      ];
+      const MAX_RANK = 10000;
+      const rankNames = ['Clerk', 'Organizer', 'Supervisor', 'Director', 'Minister'];
+      const rankNameFor = rank => rankNames[rank - 1] || (rank === MAX_RANK ? 'Supreme Planner' : `Regional Planner ${rank.toLocaleString()}`);
+      const promotionCost = () => BigInt(state.nextPromotionCost || '2');
+      const fmtBig = value => {
+        const text = value.toString();
+        return text.length <= 15 ? Number(value).toLocaleString() : `${text[0]}.${text.slice(1, 3)}e${text.length - 1}`;
+      };
+      const wholeCredits = value => Number.isFinite(value) && value > 0 ? BigInt(Math.floor(value)) : 0n;
+      const promotionProgress = (credits, target) => Number((wholeCredits(credits) * 10000n) / target) / 100;
+      const fresh = () => ({ credits: 0, owned: projects.map(() => 0), bought: research.map(() => false), claimedMissions: [], clickCount: 0, totalEarned: 0, clickPower: 1, multiplier: 1, district: 1, nextPromotionCost: '1', promotionCostVersion: 3, last: Date.now() });
+      let state;
+      try { state = { ...fresh(), ...JSON.parse(localStorage.getItem(key) || '{}') }; } catch { state = fresh(); }
+      const migratePromotionCost = state.promotionCostVersion !== 3;
+      if (migratePromotionCost) { state.nextPromotionCost = '1'; state.promotionCostVersion = 3; }
+      state.owned = Array.isArray(state.owned) ? state.owned : projects.map(() => 0);
+      state.bought = Array.isArray(state.bought) ? state.bought : research.map(() => false);
+      state.claimedMissions = Array.isArray(state.claimedMissions) ? state.claimedMissions : [];
+      const $ = id => document.getElementById(id);
+      const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1000 ? (n / 1000).toFixed(2) + 'K' : (n < 10 ? n.toFixed(1) : Math.floor(n).toLocaleString());
+      let currentTab = 'projects';
+      let buyMode = 1;
+      let noticeTimer;
+      const projectRate = i => projects[i].rate * 5 * state.multiplier * milestoneFactor(state.owned[i]);
+      const cost = i => Math.floor(projects[i].base * Math.pow(1.16, state.owned[i]));
+      const milestoneFactor = count => Math.pow(2, [10, 25, 50, 100].filter(n => count >= n).length);
+      const perSecond = () => state.owned.reduce((sum, count, i) => sum + count * projectRate(i), 0);
+      const missionProgress = mission => mission.metric === 'clicks' ? state.clickCount : mission.metric === 'gardens' ? state.owned[0] : mission.metric === 'earned' ? state.totalEarned : state.bought.some(Boolean) ? 1 : 0;
+      function purchaseAmount(i) {
+        if (buyMode === 1) return 1;
+        let count = 0, money = state.credits, next = state.owned[i];
+        const limit = buyMode === 'max' ? 1000 : 10;
+        while (count < limit) {
+          const price = Math.floor(projects[i].base * Math.pow(1.16, next));
+          if (money < price) break;
+          money -= price; next++; count++;
+        }
+        return count;
+      }
+      function bundleCost(i, amount) {
+        let total = 0;
+        for (let n = 0; n < amount; n++) total += Math.floor(projects[i].base * Math.pow(1.16, state.owned[i] + n));
+        return total;
+      }
+      function save() {
+        state.last = Date.now();
+        try { localStorage.setItem(key, JSON.stringify(state)); $('save-status').textContent = 'Progress saved'; }
+        catch { $('save-status').textContent = 'Could not save — browser storage is unavailable'; }
+      }
+      function announce(message) { $('notice').textContent = message; clearTimeout(noticeTimer); noticeTimer = setTimeout(() => { $('notice').textContent = currentTab === 'projects' ? 'Your committees are hard at work.' : currentTab === 'missions' ? 'New assignments arrive soon.' : 'Good research, good results.'; }, 2500); }
+      function render() {
+        $('credits').textContent = fmt(state.credits);
+        $('rate').textContent = fmt(perSecond()) + ' / sec';
+        $('production-stat').textContent = fmt(perSecond()) + ' / sec';
+        $('tap-value').textContent = '(+' + fmt(state.clickPower) + ')';
+        const total = state.owned.reduce((a, b) => a + b, 0);
+        $('workforce').textContent = fmt(total * 4);
+        const rank = Math.min(MAX_RANK, Math.max(1, state.district));
+        const rankName = rankNameFor(rank);
+        const nextRank = rankNameFor(rank + 1);
+        $('rank').textContent = `#${rank.toLocaleString()} / 10,000`;
+        $('owned-total').textContent = total + ' built';
+        $('town-level').textContent = 'District ' + state.district;
+        $('shop-title').textContent = currentTab === 'projects' ? 'Town projects' : currentTab === 'missions' ? 'Daily assignments' : 'Helpful research';
+        document.querySelectorAll('.tab').forEach(button => button.classList.toggle('active', button.dataset.tab === currentTab));
+        const target = promotionCost();
+        $('goal-title').textContent = state.district === 1 ? 'The first five-year plan' : 'The next five-year plan';
+        $('goal-count').textContent = `${fmt(state.credits)} / ${fmtBig(target)}`;
+        $('district-reward').textContent = 'Reward: x3 click value';
+        $('progress').style.width = Math.min(100, promotionProgress(state.credits, target)) + '%';
+        const readyToRankUp = wholeCredits(state.credits) >= target;
+        $('rank-promotion-title').textContent = `Rank ${rank.toLocaleString()}: ${rankName}`;
+        $('plan-description').textContent = rank >= MAX_RANK
+          ? 'you have reached the highest rank.'
+          : `earn ${fmtBig(target)} credits to qualify for Rank ${(rank + 1).toLocaleString()}.`;
+        $('rank-promotion-hint').textContent = rank >= MAX_RANK
+          ? 'Top rank reached. Keep building your town!'
+          : readyToRankUp
+            ? `Qualified for Rank ${(rank + 1).toLocaleString()}: ${nextRank}. Promote when you're ready.`
+            : `Earn ${fmtBig(target)} credits to qualify for Rank ${(rank + 1).toLocaleString()}: ${nextRank}.`;
+        $('rank-up').disabled = !readyToRankUp || rank >= MAX_RANK;
+        $('rank-up').textContent = rank >= MAX_RANK ? 'Top Rank' : readyToRankUp ? `Promote to #${(rank + 1).toLocaleString()}` : 'Rank Up';
+        const shop = $('shop'); shop.innerHTML = '';
+        $('buy-modes').style.display = currentTab === 'projects' ? 'flex' : 'none';
+        if (currentTab === 'missions') {
+          missions.forEach((mission, i) => {
+            const progress = Math.min(mission.goal, missionProgress(mission));
+            const claimed = state.claimedMissions.includes(i);
+            const complete = progress >= mission.goal;
+            const row = document.createElement('div'); row.className = 'mission-row';
+            const info = document.createElement('div');
+            const title = document.createElement('h3'); title.textContent = mission.title;
+            const detail = document.createElement('p'); detail.textContent = `${mission.desc} ${fmt(progress)} / ${mission.goal} · Reward: ${mission.reward} credits`;
+            info.append(title, detail);
+            const button = document.createElement('button'); button.textContent = claimed ? 'Collected' : complete ? 'Collect reward' : 'In progress'; button.disabled = claimed || !complete;
+            button.addEventListener('click', () => { if (!complete || claimed) return; state.claimedMissions.push(i); state.credits += mission.reward; announce(`Mission complete! +${mission.reward} credits.`); render(); save(); });
+            row.append(info, button); shop.append(row);
+          });
+          return;
+        }
+        if (currentTab === 'projects') {
+          const note = document.createElement('p'); note.className = 'milestone-note'; note.textContent = 'Production doubles at 10, 25, 50 and 100 of each project.'; shop.append(note);
+        }
+        (currentTab === 'projects' ? projects.map((item, i) => ({...item, i})) : research.map((item, i) => ({...item, i}))).forEach(item => {
+          const isProject = currentTab === 'projects';
+          const amount = isProject ? purchaseAmount(item.i) : 1;
+          const price = isProject ? bundleCost(item.i, amount) : item.cost;
+          const owned = isProject ? state.owned[item.i] : state.bought[item.i];
+          const row = document.createElement('div'); row.className = 'item';
+          const icon = document.createElement('div'); icon.className = 'item-icon'; icon.textContent = item.icon;
+          const info = document.createElement('div');
+          const title = document.createElement('h3'); title.textContent = item.name;
+          const detail = document.createElement('p'); detail.textContent = isProject ? `${item.desc} +${fmt(projectRate(item.i))}/sec each · Owned: ${owned}` : `${item.desc}${owned ? ' · Completed' : ''}`;
+          info.append(title, detail);
+          const button = document.createElement('button'); button.className = 'buy';
+          button.disabled = isProject ? amount === 0 || state.credits < price : owned || state.credits < price;
+          button.innerHTML = owned && !isProject ? 'Completed' : `${isProject ? (amount > 1 ? `Build x${amount}` : 'Build') : 'Research'} · ${fmt(price)}<small>credits</small>`;
+          button.addEventListener('click', () => {
+            if ((isProject && amount === 0) || state.credits < price || (!isProject && state.bought[item.i])) return;
+            state.credits -= price;
+            if (isProject) { state.owned[item.i] += amount; announce(`${amount} ${item.name}${amount > 1 ? 's' : ''} built! Production is up.`); }
+            else {
+              state.bought[item.i] = true;
+              if (item.i === 0 || item.i === 3) state.clickPower *= 2;
+              if (item.i === 1) state.multiplier *= 1.5;
+              if (item.i === 2) state.multiplier *= 2;
+              announce(`${item.name} completed!`);
+            }
+            render(); save();
+          });
+          row.append(icon, info, button); shop.append(row);
+        });
+      }
+      $('tap').addEventListener('click', () => { state.credits += state.clickPower; state.totalEarned += state.clickPower; state.clickCount++; render(); save(); });
+      $('rank-up').addEventListener('click', () => {
+        const rank = Math.min(MAX_RANK, Math.max(1, state.district));
+        const target = promotionCost();
+        if (wholeCredits(state.credits) < target || rank >= MAX_RANK) return;
+        const nextRank = rankNameFor(rank + 1);
+        state.credits -= Number(target);
+        state.district = rank + 1;
+        state.nextPromotionCost = (target * 2n).toString();
+        state.clickPower *= 3;
+        announce(`Promotion approved! You are now ${nextRank}.`);
+        render(); save();
+      });
+      document.querySelectorAll('.tab').forEach(button => button.addEventListener('click', () => { currentTab = button.dataset.tab; render(); }));
+      document.querySelectorAll('.mode').forEach(button => button.addEventListener('click', () => {
+        buyMode = button.dataset.mode === 'max' ? 'max' : Number(button.dataset.mode);
+        document.querySelectorAll('.mode').forEach(mode => mode.classList.toggle('active', mode === button));
+        render();
+      }));
+      $('reset').addEventListener('click', () => {
+        if (!confirm('Clear your town and start from the beginning?')) return;
+        state = fresh(); localStorage.removeItem(key); render(); announce('A fresh start!');
+      });
+      const elapsed = Math.min(8 * 60 * 60, Math.max(0, (Date.now() - (state.last || Date.now())) / 1000));
+      state.credits += perSecond() * elapsed;
+      state.totalEarned += perSecond() * elapsed;
+      if (elapsed > 30) announce(`Welcome back! Your town earned ${fmt(perSecond() * elapsed)} credits while you were away.`);
+      render();
+      if (migratePromotionCost) save();
+      let previous = Date.now();
+      setInterval(() => {
+        const now = Date.now(), seconds = Math.min(2, (now - previous) / 1000); previous = now;
+        const earned = perSecond() * seconds;
+        state.credits += earned;
+        state.totalEarned += earned;
+        render();
+      }, 250);
+      setInterval(save, 3000);
+      window.addEventListener('beforeunload', save);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+    })();
+  </script>
+</body>
+</html>

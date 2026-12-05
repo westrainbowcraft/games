@@ -168,11 +168,12 @@ function getPlayerNickname(playerNumber) {
     "Zippy", "Dreamy", "Curious", "Friendly",
   ];
 
-  let id = Math.max(0, Math.floor(Number(playerNumber) || 1) - 1);
-  const animal = animals[id % animals.length];
-  id = Math.floor(id / animals.length);
-  const color = colors[id % colors.length];
-  let extraIndex = Math.floor(id / colors.length);
+  const id = Math.max(0, Math.floor(Number(playerNumber) || 1) - 1);
+  const combinationCount = colors.length * animals.length;
+  const combinationIndex = (id * 137 + 431) % combinationCount;
+  const color = colors[Math.floor(combinationIndex / animals.length)];
+  const animal = animals[combinationIndex % animals.length];
+  let extraIndex = Math.floor(id / combinationCount);
   const extraName = [];
   while (extraIndex > 0) {
     extraName.unshift(extraWords[extraIndex % extraWords.length]);
@@ -275,7 +276,10 @@ async function initializeLeaderboard() {
         const players = snapshot.val() || {};
         leaderboardPlayers = Object.values(players)
           .filter((player) => Number.isInteger(Number(player.playerNumber)))
-          .sort((a, b) => Number(a.playerNumber) - Number(b.playerNumber));
+          .sort((a, b) =>
+            Number(b.clickValue || 0) - Number(a.clickValue || 0) ||
+            Number(a.playerNumber) - Number(b.playerNumber)
+          );
         leaderboardScroll = Math.min(leaderboardScroll, Math.max(0, leaderboardPlayers.length - 8));
         draw();
       },

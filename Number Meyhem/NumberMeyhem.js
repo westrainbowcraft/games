@@ -61,6 +61,13 @@ const MissionsToggleRect = {
   height: 80,
 };
 
+const LeaderboardToggleRect = {
+  x: 720,
+  y: 20,
+  width: 80,
+  height: 80,
+};
+
 const missions = [
   { target: 100, clickValueReward: 500, clickerReward: 1 },
   { target: 1000, clickValueReward: 500, clickerReward: 1 },
@@ -94,6 +101,12 @@ const defaultData = {
 let data = loadSave();
 let shopOpen = false;
 let missionsOpen = false;
+let leaderboardOpen = false;
+let leaderboardPlayers = [];
+let leaderboardScroll = 0;
+let leaderboardMessage = "Connecting to leaderboard...";
+let leaderboardFirebase = null;
+let leaderboardPlayerRef = null;
 let upgradeHoldTimer = null;
 let heldUpgradeRect = null;
 
@@ -135,6 +148,112 @@ function getAvailableMissionIndex() {
 
 function saveGame() {
   window.localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+}
+
+async function updateLeaderboardScore() {
+  if (!leaderboardFirebase || !leaderboardPlayerRef) {
+    return;
+  }
+
+  try {
+    await leaderboardFirebase.update(leaderboardPlayerRef, {
+      clickValue: data.clickmoney,
+      online: true,
+      lastSeen: leaderboardFirebase.serverTimestamp(),
+    });
+  } catch (error) {
+    leaderboardMessage = "Leaderboard update failed. Check your Firebase rules.";
+    draw();
+  }
+}
+
+async function initializeLeaderboard() {
+  const config = window.NUMBER_MAYHEM_FIREBASE_CONFIG;
+  if (!config || !config.apiKey || !config.databaseURL) {
+    leaderboardMessage = "Firebase setup is needed for the shared leaderboard.";
+    draw();
+    return;
+  }
+
+  try {
+    const appModule = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js");
+    const authModule = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js");
+    const databaseModule = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js");
+    const app = appModule.getApps().find((existingApp) => existingApp.name === "number-mayhem") ||
+      appModule.initializeApp(config, "number-mayhem");
+    const auth = authModule.getAuth(app);
+
+    let unsubscribeAuth = () => {};
+    let user = await new Promise((resolve, reject) => {
+      unsubscribeAuth = authModule.onAuthStateChanged(
+        auth,
+        (currentUser) => {
+          unsubscribeAuth();
+          resolve(currentUser);
+        },
+        reject
+      );
+    });
+    if (!user) {
+      const credential = await authModule.signInAnonymously(auth);
+      user = credential.user;
+    }
+
+    const database = databaseModule.getDatabase(app);
+    const playersRef = databaseModule.ref(database, "numberMayhem/players");
+    const playerRef = databaseModule.ref(database, "numberMayhem/players/" + user.uid);
+    const playerSnapshot = await databaseModule.get(playerRef);
+    let playerNumber = Number(playerSnapshot.val()?.playerNumber);
+
+    if (!Number.isInteger(playerNumber) || playerNumber < 1) {
+      const counterRef = databaseModule.ref(database, "numberMayhem/meta/playerCount");
+      const transaction = await databaseModule.runTransaction(counterRef, (currentCount) =>
+        (Number(currentCount) || 0) + 1
+      );
+      if (!transaction.committed) {
+        throw new Error("Could not assign a player number.");
+      }
+      playerNumber = Number(transaction.snapshot.val());
+    }
+
+    await databaseModule.onDisconnect(playerRef).update({
+      online: false,
+      lastSeen: databaseModule.serverTimestamp(),
+    });
+    await databaseModule.update(playerRef, {
+      playerNumber,
+      clickValue: data.clickmoney,
+      online: true,
+      lastSeen: databaseModule.serverTimestamp(),
+    });
+
+    leaderboardFirebase = {
+      update: databaseModule.update,
+      serverTimestamp: databaseModule.serverTimestamp,
+    };
+    leaderboardPlayerRef = playerRef;
+    leaderboardMessage = "Updates every minute • You are player #" + playerNumber;
+
+    databaseModule.onValue(
+      playersRef,
+      (snapshot) => {
+        const players = snapshot.val() || {};
+        leaderboardPlayers = Object.values(players)
+          .filter((player) => Number.isInteger(Number(player.playerNumber)))
+          .sort((a, b) => Number(a.playerNumber) - Number(b.playerNumber));
+        leaderboardScroll = Math.min(leaderboardScroll, Math.max(0, leaderboardPlayers.length - 8));
+        draw();
+      },
+      () => {
+        leaderboardMessage = "Could not read the leaderboard. Check Firebase database rules.";
+        draw();
+      }
+    );
+    await updateLeaderboardScore();
+  } catch (error) {
+    leaderboardMessage = "Leaderboard connection failed. Check Firebase setup and rules.";
+    draw();
+  }
 }
 
 function pointInRect(pos, rect) {
@@ -803,7 +922,50 @@ function drawBackground() {
 function draw() {
   drawBackground();
 
-  if (missionsOpen) {
+  if (leaderboardOpen) {
+    screen.fillStyle = "rgba(9, 20, 32, 0.88)";
+    screen.fillRect(0, 0, WIDTH, HEIGHT);
+    screen.fillStyle = "white";
+    screen.font = "bold 70px Helvetica, Arial, sans-serif";
+    screen.textAlign = "center";
+    screen.textBaseline = "middle";
+    screen.fillText("LEADERBOARD", WIDTH / 2, 185);
+    screen.font = "22px Helvetica, Arial, sans-serif";
+    screen.fillStyle = "#d8e6ee";
+    screen.fillText(leaderboardMessage, WIDTH / 2, 235, 850);
+
+    const firstVisible = Math.min(leaderboardScroll, Math.max(0, leaderboardPlayers.length - 8));
+    const visiblePlayers = leaderboardPlayers.slice(firstVisible, firstVisible + 8);
+    visiblePlayers.forEach((player, visibleIndex) => {
+      const y = 270 + visibleIndex * 68;
+      screen.fillStyle = visibleIndex % 2 === 0 ? "#f5f7f8" : "#dce5e9";
+      screen.fillRect(100, y, 800, 58);
+      screen.textAlign = "left";
+      screen.textBaseline = "middle";
+      screen.fillStyle = player.online ? "#28a745" : "#87949a";
+      screen.beginPath();
+      screen.arc(145, y + 29, 11, 0, Math.PI * 2);
+      screen.fill();
+      screen.fillStyle = "#183c49";
+      screen.font = "bold 27px Helvetica, Arial, sans-serif";
+      screen.fillText(String(player.playerNumber), 175, y + 29);
+      screen.font = "24px Helvetica, Arial, sans-serif";
+      screen.textAlign = "right";
+      screen.fillText("Click value: " + String(player.clickValue || 0), 875, y + 29);
+    });
+
+    if (leaderboardPlayers.length === 0 && leaderboardMessage.includes("Updates")) {
+      screen.fillStyle = "white";
+      screen.textAlign = "center";
+      screen.font = "28px Helvetica, Arial, sans-serif";
+      screen.fillText("No players yet. You will be the first!", WIDTH / 2, 430);
+    }
+
+    screen.fillStyle = "white";
+    screen.textAlign = "center";
+    screen.font = "23px Helvetica, Arial, sans-serif";
+    screen.fillText("Green dot = playing now • Scroll to see more players • Click the podium to return", WIDTH / 2, 875, 900);
+  } else if (missionsOpen) {
     screen.fillStyle = "rgba(9, 36, 48, 0.78)";
     screen.fillRect(0, 0, WIDTH, HEIGHT);
     screen.fillStyle = "white";
@@ -931,6 +1093,17 @@ function draw() {
   screen.textBaseline = "middle";
   screen.fillText("$", ShopToggleRect.x + ShopToggleRect.width / 2, ShopToggleRect.y + ShopToggleRect.height / 2);
 
+  screen.fillStyle = "white";
+  screen.fillRect(LeaderboardToggleRect.x, LeaderboardToggleRect.y, LeaderboardToggleRect.width, LeaderboardToggleRect.height);
+  screen.strokeStyle = "#183c49";
+  screen.lineWidth = 4;
+  screen.strokeRect(LeaderboardToggleRect.x, LeaderboardToggleRect.y, LeaderboardToggleRect.width, LeaderboardToggleRect.height);
+  screen.fillStyle = "#183c49";
+  screen.fillRect(LeaderboardToggleRect.x + 17, LeaderboardToggleRect.y + 43, 13, 20);
+  screen.fillRect(LeaderboardToggleRect.x + 34, LeaderboardToggleRect.y + 32, 13, 31);
+  screen.fillRect(LeaderboardToggleRect.x + 51, LeaderboardToggleRect.y + 20, 13, 43);
+  screen.fillRect(LeaderboardToggleRect.x + 14, LeaderboardToggleRect.y + 64, 54, 4);
+
   if (data.MissionsPurchased) {
     screen.fillStyle = "white";
     screen.fillRect(MissionsToggleRect.x, MissionsToggleRect.y, MissionsToggleRect.width, MissionsToggleRect.height);
@@ -1047,9 +1220,18 @@ function startUpgradeHold(event) {
 function onMouseDown(event) {
   const pos = mousePos(event);
 
+  if (pointInRect(pos, LeaderboardToggleRect)) {
+    leaderboardOpen = !leaderboardOpen;
+    shopOpen = false;
+    missionsOpen = false;
+    draw();
+    return;
+  }
+
   if (data.MissionsPurchased && pointInRect(pos, MissionsToggleRect)) {
     missionsOpen = !missionsOpen;
     shopOpen = false;
+    leaderboardOpen = false;
     draw();
     return;
   }
@@ -1057,6 +1239,7 @@ function onMouseDown(event) {
   if (pointInRect(pos, ShopToggleRect)) {
     shopOpen = !shopOpen;
     missionsOpen = false;
+    leaderboardOpen = false;
     draw();
     return;
   }
@@ -1078,7 +1261,7 @@ function onMouseDown(event) {
     }
   }
 
-  if (!shopOpen && !missionsOpen && pointInRect(pos, Numberrect)) {
+  if (!shopOpen && !missionsOpen && !leaderboardOpen && pointInRect(pos, Numberrect)) {
     data.Money = data.Money + data.clickmoney;
   }
 
@@ -1120,6 +1303,7 @@ function onMouseMove(event) {
   }
 
   if (
+    pointInRect(pos, LeaderboardToggleRect) ||
     (data.MissionsPurchased && pointInRect(pos, MissionsToggleRect)) ||
     pointInRect(pos, ShopToggleRect) ||
     (shopOpen && (
@@ -1132,7 +1316,7 @@ function onMouseMove(event) {
       activeMissionIndex !== null &&
       data.clickmoney >= missions[activeMissionIndex].target &&
       pointInRect(pos, missionRect(activeMissionIndex))) ||
-    (!shopOpen && !missionsOpen && pointInRect(pos, Numberrect))
+    (!shopOpen && !missionsOpen && !leaderboardOpen && pointInRect(pos, Numberrect))
   ) {
     canvas.style.cursor = "pointer";
   } else {
@@ -1144,9 +1328,25 @@ canvas.addEventListener("pointerdown", onMouseDown);
 canvas.addEventListener("pointerdown", startUpgradeHold);
 canvas.addEventListener("pointermove", onMouseMove);
 canvas.addEventListener("pointerleave", stopUpgradeHold);
+canvas.addEventListener("wheel", (event) => {
+  if (!leaderboardOpen) {
+    return;
+  }
+  event.preventDefault();
+  leaderboardScroll = Math.max(
+    0,
+    Math.min(
+      Math.max(0, leaderboardPlayers.length - 8),
+      leaderboardScroll + (event.deltaY > 0 ? 2 : -2)
+    )
+  );
+  draw();
+}, { passive: false });
 window.addEventListener("pointerup", stopUpgradeHold);
 window.addEventListener("pointercancel", stopUpgradeHold);
 draw();
+initializeLeaderboard();
+window.setInterval(updateLeaderboardScore, 60000);
 
 let clickerHalfTick = false;
 window.setInterval(() => {

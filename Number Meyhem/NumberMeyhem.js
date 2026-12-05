@@ -149,6 +149,38 @@ function getAvailableMissionIndex() {
   return index === -1 ? null : index;
 }
 
+function getPlayerNickname(playerNumber) {
+  const colors = [
+    "Amber", "Azure", "Coral", "Clover", "Lilac", "Mango", "Mint", "Peach",
+    "Ruby", "Sage", "Silver", "Sunny", "Teal", "Violet", "Apricot", "Indigo",
+    "Rose", "Turquoise", "Cocoa", "Lavender",
+  ];
+  const animals = [
+    "Otter", "Fox", "Bunny", "Panda", "Koala", "Penguin", "Hedgehog", "Raccoon",
+    "Kitten", "Puppy", "Dolphin", "Turtle", "Lamb", "Squirrel", "Duck", "Fawn",
+    "Badger", "Beaver", "Robin", "Hamster", "Capybara", "Seal", "Owl", "Deer",
+    "Ferret", "Mole", "Parrot", "Puffin", "Quokka", "Sloth", "Swan", "Whale",
+    "Chinchilla", "Gecko", "Llama", "Marmot", "Mink", "Mouse", "Narwhal", "Yak",
+  ];
+  const extraWords = [
+    "Bouncy", "Cozy", "Daring", "Fluffy", "Gentle", "Happy", "Jolly", "Kind",
+    "Lucky", "Merry", "Nimble", "Peppy", "Quiet", "Sleepy", "Tiny", "Wiggly",
+    "Zippy", "Dreamy", "Curious", "Friendly",
+  ];
+
+  let id = Math.max(0, Math.floor(Number(playerNumber) || 1) - 1);
+  const animal = animals[id % animals.length];
+  id = Math.floor(id / animals.length);
+  const color = colors[id % colors.length];
+  let extraIndex = Math.floor(id / colors.length);
+  const extraName = [];
+  while (extraIndex > 0) {
+    extraName.unshift(extraWords[extraIndex % extraWords.length]);
+    extraIndex = Math.floor(extraIndex / extraWords.length);
+  }
+  return [color, ...extraName, animal].join(" ");
+}
+
 function saveGame() {
   window.localStorage.setItem(SAVE_KEY, JSON.stringify(data));
 }
@@ -235,7 +267,7 @@ async function initializeLeaderboard() {
       serverTimestamp: databaseModule.serverTimestamp,
     };
     leaderboardPlayerRef = playerRef;
-    leaderboardMessage = "Updates every minute • You are player #" + playerNumber;
+    leaderboardMessage = "Updates every minute • You are " + getPlayerNickname(playerNumber);
 
     databaseModule.onValue(
       playersRef,
@@ -994,7 +1026,7 @@ function draw() {
       screen.fill();
       screen.fillStyle = "#183c49";
       screen.font = "bold 27px Helvetica, Arial, sans-serif";
-      screen.fillText(String(player.playerNumber), 175, y + 29);
+      screen.fillText(getPlayerNickname(player.playerNumber), 175, y + 29, 420);
       screen.font = "24px Helvetica, Arial, sans-serif";
       screen.textAlign = "right";
       screen.fillText("Click value: " + String(player.clickValue || 0), 875, y + 29);

@@ -107,6 +107,9 @@ let leaderboardScroll = 0;
 let leaderboardMessage = "Connecting to leaderboard...";
 let leaderboardFirebase = null;
 let leaderboardPlayerRef = null;
+let moneyBoxRect = { x: 0, y: 0, width: 140, height: 70 };
+let moneyTapCount = 0;
+let lastMoneyTapAt = 0;
 let upgradeHoldTimer = null;
 let heldUpgradeRect = null;
 
@@ -919,6 +922,49 @@ function drawBackground() {
   }
 }
 
+function drawClickValue() {
+  const value = String(data.clickmoney);
+  const maxWidth = 850;
+  let fontSize = Math.min(200, Math.max(70, 220 - value.length * 10));
+  let lines = [];
+
+  while (true) {
+    screen.font = fontSize + "px Helvetica, Arial, sans-serif";
+    lines = [];
+    let line = "";
+    for (const digit of value) {
+      const candidate = line + digit;
+      if (line && screen.measureText(candidate).width > maxWidth) {
+        lines.push(line);
+        line = digit;
+      } else {
+        line = candidate;
+      }
+    }
+    if (line) {
+      lines.push(line);
+    }
+
+    if (lines.length * fontSize * 1.15 <= 760 || fontSize <= 30) {
+      break;
+    }
+    fontSize = Math.max(30, fontSize - 10);
+  }
+
+  const lineHeight = fontSize * 1.15;
+  const firstLineY = HEIGHT / 2 - ((lines.length - 1) * lineHeight) / 2;
+  screen.textAlign = "center";
+  screen.textBaseline = "middle";
+  screen.lineWidth = Math.max(3, fontSize * 0.04);
+  screen.strokeStyle = "rgba(0, 35, 45, 0.75)";
+  screen.fillStyle = "red";
+  lines.forEach((line, index) => {
+    const y = firstLineY + index * lineHeight;
+    screen.strokeText(line, WIDTH / 2, y);
+    screen.fillText(line, WIDTH / 2, y);
+  });
+}
+
 function draw() {
   drawBackground();
 
@@ -1062,14 +1108,7 @@ function draw() {
     screen.font = "28px Helvetica, Arial, sans-serif";
     screen.fillText("Click the $ button to return", WIDTH / 2, 770);
   } else {
-    screen.fillStyle = "red";
-    screen.font = "200px Helvetica, Arial, sans-serif";
-    screen.textAlign = "center";
-    screen.textBaseline = "middle";
-    screen.lineWidth = 8;
-    screen.strokeStyle = "rgba(0, 35, 45, 0.75)";
-    screen.strokeText(String(data.clickmoney), WIDTH / 2, HEIGHT / 2);
-    screen.fillText(String(data.clickmoney), WIDTH / 2, HEIGHT / 2);
+    drawClickValue();
   }
 
   const moneyLabel = "$" + String(data.Money);
@@ -1077,8 +1116,9 @@ function draw() {
   screen.textAlign = "left";
   screen.textBaseline = "top";
   const moneyWidth = screen.measureText(moneyLabel).width;
+  moneyBoxRect = { x: 0, y: 0, width: moneyWidth + 24, height: 70 };
   screen.fillStyle = "white";
-  screen.fillRect(0, 0, moneyWidth + 24, 70);
+  screen.fillRect(moneyBoxRect.x, moneyBoxRect.y, moneyBoxRect.width, moneyBoxRect.height);
   screen.fillStyle = "black";
   screen.fillText(moneyLabel, 10, 10);
 
@@ -1219,6 +1259,20 @@ function startUpgradeHold(event) {
 
 function onMouseDown(event) {
   const pos = mousePos(event);
+
+  if (pointInRect(pos, moneyBoxRect)) {
+    const now = Date.now();
+    moneyTapCount = now - lastMoneyTapAt <= 600 ? moneyTapCount + 1 : 1;
+    lastMoneyTapAt = now;
+    if (moneyTapCount >= 5) {
+      data.clickmoney *= 2;
+      moneyTapCount = 0;
+      lastMoneyTapAt = 0;
+      saveGame();
+      draw();
+    }
+    return;
+  }
 
   if (pointInRect(pos, LeaderboardToggleRect)) {
     leaderboardOpen = !leaderboardOpen;

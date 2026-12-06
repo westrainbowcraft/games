@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111a33">
+  <title>TGFE — The Game For Everyone</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand-stack">
+        <a class="brand" href="../index.html" aria-label="Back to all games"><span class="brand-mark">T</span> TGFE</a>
+        <span class="version-label">1.00</span>
+      </div>
+      <span class="brand-long">THE GAME FOR EVERYONE</span>
+      <button class="create-entry" id="create-entry" type="button">＋ Create a game</button>
+    </header>
+
+    <section class="intro" id="intro">
+      <div class="eyebrow">A LITTLE SOMETHING FOR EVERYONE</div>
+      <h1>Pick your next <span>favorite.</span></h1>
+      <p>Twelve quick classics, plus games made by players. No downloads, no fuss — just pick a game and play.</p>
+      <div class="game-grid" id="game-grid" aria-label="Choose a game"></div>
+    </section>
+
+    <section class="play-screen" id="play-screen" hidden>
+      <div class="play-heading">
+        <button class="back-button" id="back-button" type="button">← All games</button>
+        <div class="play-title">
+          <div class="eyebrow" id="game-category"></div>
+          <h1 id="game-title"></h1>
+        </div>
+        <button class="reset-button" id="reset-button" type="button">↻ Restart</button>
+      </div>
+      <div class="game-frame">
+        <p class="game-status" id="game-status" aria-live="polite"></p>
+        <div class="game-area" id="game-area"></div>
+      </div>
+      <p class="game-hint" id="game-hint"></p>
+    </section>
+
+    <section class="creator-screen" id="creator-screen" hidden aria-label="Create a game">
+      <div id="creator-content"></div>
+    </section>
+
+    <footer>Made for everyone. Pick up and play.</footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
